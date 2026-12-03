@@ -610,7 +610,13 @@ function physical_csv()
             cylinder_convection(temperature, pressure, wind), latent(temperature), "analytic",
             "bird_stewart_lightfoot_2002", "1e-14", "2e-12"), ','))
     end
-    return String(take!(io))
+    # Preserve the fixture's signed, two-digit exponents across Julia versions.
+    return replace(
+        String(take!(io)),
+        r"e-([0-9])(?=[,\n])" => s"e-0\1",
+        r"e([0-9])(?=[,\n])" => s"e+0\1",
+        r"e([0-9]{2,})(?=[,\n])" => s"e+\1",
+    )
 end
 
 function secondary_indices_csv()
