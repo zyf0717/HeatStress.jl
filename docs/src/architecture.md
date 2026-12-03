@@ -40,10 +40,11 @@ execution.
 ```text
 named RCC scalar/batch API
   -> promote and validate native Ta/RH/wind/GHI/pressure inputs
+  -> effective GHI, USNO solar geometry and twilight check
   -> NWS fixed-iteration psychrometric wet bulb
   -> RCC-NWS or RCCNL natural wet bulb
-  -> shared solar geometry + selected direct partition
-  -> Dim228 or Dim167L direct globe calculation
+  -> RCC direct partition or caller override
+  -> Dim228 or Dim167L globe temperature
   -> WBGTResult / WBGTBatchResult materialisation
 ```
 

@@ -50,9 +50,9 @@ inputs. GHI is mandatory and never replaced by the package clear-sky estimate.
 The selected partition applies only to direct/diffuse splitting. RCC functions
 consume model-ready wind without implicit height conversion. RCC-NWS accepts
 zero wind in its linear natural-wet-bulb equation; RCCNL requires `wind > 0`;
-Dim228 and Dim167L reject negative wind and apply their source-defined 1 m/s
-floor internally. RCC radiation must be finite and non-negative. Positive GHI
-with the sun at/below the geometric horizon is rejected rather than clamped.
+Dim228 and Dim167L use a 1 m/s globe wind floor. GHI below 0.5 W/m²
+is treated as zero after validation. With positive effective GHI, zenith ≥87°
+produces a missing row. Invalid observations also produce missing rows.
 
 Secondary measures use formula-native inputs. Relative humidity is always a
 percentage, not a fraction. Invalid finite domains and non-finite real inputs

@@ -3,8 +3,8 @@
 # where the published procedure explicitly requires it.
 
 @inline function _rcc_validate_air_temperature(value::T) where {T<:AbstractFloat}
-    isfinite(value) && value + convert(T, KELVIN_OFFSET) > zero(T) ||
-        throw(ArgumentError("air_temperature_c must be finite and above absolute zero"))
+    isfinite(value) && value > T(-237.3) ||
+        throw(ArgumentError("air_temperature_c must be finite and above -237.3 °C"))
     return value
 end
 
@@ -35,20 +35,11 @@ end
     return value
 end
 
-@inline function _nws_saturation_vapour_pressure_hpa(temperature_c::T) where {T<:AbstractFloat}
-    temperature_k = temperature_c + convert(T, KELVIN_OFFSET)
-    denominator = temperature_k - convert(T, 32.18)
-    iszero(denominator) && return T(NaN)
-    y = (temperature_k - convert(T, KELVIN_OFFSET)) / denominator
-    return convert(T, 1.004 * 6.1121) * exp(convert(T, 17.502) * y)
-end
+@inline _rcc_effective_ghi(ghi::T) where {T} = ghi < T(0.5) ? zero(T) : ghi
 
-@inline function _nws_actual_vapour_pressure_hpa(
-    air_temperature_c::T,
-    relative_humidity_percent::T,
-) where {T<:AbstractFloat}
-    return relative_humidity_percent / convert(T, 100) *
-           _nws_saturation_vapour_pressure_hpa(air_temperature_c)
+@inline function _nws_actual_vapour_pressure_hpa(air::T, humidity::T) where {T<:AbstractFloat}
+    return (humidity / T(100)) * T(1.004) * T(6.1121) *
+           exp(T(17.502) * air / (air + T(240.97)))
 end
 
 @inline function _nws_dew_point_c(vapour_pressure_hpa::T) where {T<:AbstractFloat}
@@ -76,13 +67,19 @@ function _psychrometric_wet_bulb_nws(
     _rcc_validate_relative_humidity(relative_humidity_percent)
     _rcc_validate_pressure(pressure_hpa)
 
+    return _rcc_psychrometric_solve(air_temperature_c, relative_humidity_percent, pressure_hpa)
+end
+
+function _rcc_psychrometric_solve(air_temperature_c::T, relative_humidity_percent::T,
+                                  pressure_hpa::T) where {T<:AbstractFloat}
+    relative_humidity_percent == T(100) && return air_temperature_c
     vapour_pressure = _nws_actual_vapour_pressure_hpa(
         air_temperature_c,
         relative_humidity_percent,
     )
     isfinite(vapour_pressure) || return missing
     dew_point_c = _nws_dew_point_c(vapour_pressure)
-    ismissing(dew_point_c) && return missing
+    (ismissing(dew_point_c) || dew_point_c <= T(-237.3)) && return missing
 
     psychrometric_factor = convert(T, 0.0006355) * pressure_hpa
     saturated_air = _nws_base10_saturation_hpa(air_temperature_c)
@@ -123,8 +120,9 @@ end
                                relative_humidity_percent;
                                pressure_hpa=1010.0)
 
-Calculate psychrometric wet-bulb temperature in °C using the fixed five-update
-NWS procedure published in RCC WP-25-001 Appendix B. A zero-RH state returns
+Calculate psychrometric wet-bulb temperature in °C. Saturated air returns the
+dry-bulb temperature. Other positive humidity values use the five-update NWS
+procedure in RCC WP-25-001 Appendix B. A zero-RH state returns
 `missing` because the procedure's dew point is not finite.
 """
 function psychrometric_wet_bulb_nws(

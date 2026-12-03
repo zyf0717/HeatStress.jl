@@ -35,18 +35,6 @@ end
     return convert(T, 0.575) * vapour_pressure^convert(T, 1 // 7)
 end
 
-@inline function _rcc_direct_gain(
-    direct_fraction::T,
-    cos_zenith::T,
-    sigma::T,
-) where {T<:AbstractFloat}
-    iszero(direct_fraction) && return zero(T)
-    cos_zenith > zero(T) || throw(ArgumentError(
-        "positive direct fraction requires solar zenith below 90 degrees",
-    ))
-    return direct_fraction / (convert(T, 4) * sigma * cos_zenith)
-end
-
 function _dimiceli_globe_temperature(
     air_temperature_c::T,
     relative_humidity_percent::T,
@@ -63,11 +51,20 @@ function _dimiceli_globe_temperature(
     _rcc_validate_ghi(ghi_w_m2)
     _rcc_validate_zenith(solar_zenith_deg)
     _rcc_validate_direct_fraction(direct_fraction)
-    ghi_w_m2 > zero(T) && solar_zenith_deg >= convert(T, 90) &&
-        throw(ArgumentError(
-            "positive ghi_w_m2 requires solar zenith below 90 degrees",
-        ))
+    iszero(relative_humidity_percent) && return missing
+    ghi = _rcc_effective_ghi(ghi_w_m2)
+    daytime = solar_zenith_deg < RCC_DIMICELI_DAY_ZENITH_DEG
+    !daytime && ghi > 0 && return missing
+    return _rcc_globe_from_sun(air_temperature_c, relative_humidity_percent, wind_speed_m_s,
+        ghi, cos(deg2rad(solar_zenith_deg)), daytime, direct_fraction, day_coefficient,
+        liljegren_heat_gain)
+end
 
+function _rcc_globe_from_sun(
+    air_temperature_c::T, relative_humidity_percent::T, wind_speed_m_s::T,
+    ghi_w_m2::T, cosine::T, daytime::Bool, direct_fraction::T,
+    day_coefficient::T, liljegren_heat_gain::Bool,
+) where {T<:AbstractFloat}
     sigma = convert(T, RCC_DIMICELI_STEFAN_BOLTZMANN)
     globe_emissivity = convert(T, RCC_DIMICELI_GLOBE_EMISSIVITY)
     surface_albedo = convert(T, RCC_DIMICELI_SURFACE_ALBEDO)
@@ -80,8 +77,7 @@ function _dimiceli_globe_temperature(
     solar_gain = if iszero(ghi_w_m2)
         zero(T)
     else
-        cos_zenith = cos(deg2rad(solar_zenith_deg))
-        direct_gain = _rcc_direct_gain(direct_fraction, cos_zenith, sigma)
+        direct_gain = direct_fraction / (4 * sigma * cosine)
         diffuse_fraction = one(T) - direct_fraction
         diffuse_gain = if liljegren_heat_gain
             (diffuse_fraction + surface_albedo) / (convert(T, 2) * sigma)
@@ -91,20 +87,18 @@ function _dimiceli_globe_temperature(
         ghi_w_m2 * (direct_gain + diffuse_gain)
     end
     longwave_gain = if liljegren_heat_gain
-        (one(T) + atmospheric_emissivity) * air_temperature_c^4 / convert(T, 2)
+        (one(T) + atmospheric_emissivity) / T(2) * air_temperature_c^4
     else
         atmospheric_emissivity * air_temperature_c^4
     end
     b = solar_gain + longwave_gain
 
-    daytime = solar_zenith_deg < convert(T, RCC_DIMICELI_DAY_ZENITH_DEG)
-    h = daytime ? day_coefficient : zero(T)
-    wind_m_hr = max(
-        wind_speed_m_s,
-        convert(T, RCC_DIMICELI_MINIMUM_WIND_SPEED_M_S),
-    ) * convert(T, 3600)
-    c = h * wind_m_hr^convert(T, RCC_DIMICELI_WIND_EXPONENT) /
-        (globe_emissivity * sigma)
+    c = if daytime
+        wind_m_hr = max(wind_speed_m_s, T(RCC_DIMICELI_MINIMUM_WIND_SPEED_M_S)) * T(3600)
+        day_coefficient * wind_m_hr^T(RCC_DIMICELI_WIND_EXPONENT) / (globe_emissivity * sigma)
+    else
+        zero(T)
+    end
     result = (
         b + c * air_temperature_c +
         convert(T, RCC_DIMICELI_TANGENT_INTERCEPT)
@@ -112,94 +106,20 @@ function _dimiceli_globe_temperature(
     return isfinite(result) ? result : missing
 end
 
-function _rcc_globe_component_inputs(
-    air_temperature_c,
-    relative_humidity_percent,
-    wind_speed_m_s,
-    ghi_w_m2,
-    solar_zenith_deg,
-    direct_fraction,
-)
-    any(ismissing, (
-        air_temperature_c,
-        relative_humidity_percent,
-        wind_speed_m_s,
-        ghi_w_m2,
-        solar_zenith_deg,
-        direct_fraction,
-    )) && return nothing
-    T = _common_float_type(
-        air_temperature_c,
-        relative_humidity_percent,
-        wind_speed_m_s,
-        ghi_w_m2,
-        solar_zenith_deg,
-        direct_fraction,
-    )
-    return T, convert.(T, (
-        air_temperature_c,
-        relative_humidity_percent,
-        wind_speed_m_s,
-        ghi_w_m2,
-        solar_zenith_deg,
-        direct_fraction,
-    ))
+function _rcc_globe_component(day_coefficient, modified_gain, inputs::Vararg{Union{Missing,Real},6})
+    any(ismissing, inputs) && return missing
+    T = _common_float_type(inputs...)
+    return _dimiceli_globe_temperature(T.(inputs)..., T(day_coefficient), modified_gain)
 end
 
-"""
-Return the WP-25-001 Dim167L globe temperature in °C from model-ready wind,
-GHI, geometric solar zenith and direct-horizontal/GHI fraction.
-"""
-function dim167l_globe_temperature(
-    air_temperature_c::Union{Missing,Real},
-    relative_humidity_percent::Union{Missing,Real},
-    wind_speed_m_s::Union{Missing,Real},
-    ghi_w_m2::Union{Missing,Real},
-    solar_zenith_deg::Union{Missing,Real},
-    direct_fraction::Union{Missing,Real},
-)
-    inputs = _rcc_globe_component_inputs(
-        air_temperature_c,
-        relative_humidity_percent,
-        wind_speed_m_s,
-        ghi_w_m2,
-        solar_zenith_deg,
-        direct_fraction,
-    )
-    isnothing(inputs) && return missing
-    T, values = inputs
-    return _dimiceli_globe_temperature(
-        values...,
-        convert(T, RCC_DIM167L_DAY_COEFFICIENT),
-        true,
-    )
+"""Return the WP-25-001 Dim167L globe temperature in °C for GHI in W/m² and zenith in degrees."""
+function dim167l_globe_temperature(air, humidity, wind, ghi, zenith, direct_fraction)
+    return _rcc_globe_component(RCC_DIM167L_DAY_COEFFICIENT, true,
+                                air, humidity, wind, ghi, zenith, direct_fraction)
 end
 
-"""
-Return the WP-25-001 Dim228 globe temperature in °C from model-ready wind,
-GHI, geometric solar zenith and direct-horizontal/GHI fraction.
-"""
-function dim228_globe_temperature(
-    air_temperature_c::Union{Missing,Real},
-    relative_humidity_percent::Union{Missing,Real},
-    wind_speed_m_s::Union{Missing,Real},
-    ghi_w_m2::Union{Missing,Real},
-    solar_zenith_deg::Union{Missing,Real},
-    direct_fraction::Union{Missing,Real},
-)
-    inputs = _rcc_globe_component_inputs(
-        air_temperature_c,
-        relative_humidity_percent,
-        wind_speed_m_s,
-        ghi_w_m2,
-        solar_zenith_deg,
-        direct_fraction,
-    )
-    isnothing(inputs) && return missing
-    T, values = inputs
-    return _dimiceli_globe_temperature(
-        values...,
-        convert(T, RCC_DIM228_DAY_COEFFICIENT),
-        false,
-    )
+"""Return the WP-25-001 Dim228 globe temperature in °C for GHI in W/m² and zenith in degrees."""
+function dim228_globe_temperature(air, humidity, wind, ghi, zenith, direct_fraction)
+    return _rcc_globe_component(RCC_DIM228_DAY_COEFFICIENT, false,
+                                air, humidity, wind, ghi, zenith, direct_fraction)
 end

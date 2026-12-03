@@ -76,7 +76,7 @@ fixed direct-fraction value may be scalars or vectors aligned with the primary
 input vectors. Use `liljegren_wbgt!` for compatible preallocated outputs.
 
 RCC estimators use relative humidity rather than dew point, require explicit
-GHI, default to `LiljegrenClearnessFraction()`, and consume model-ready wind
+GHI, use USNO solar geometry and the rccwbgt C partition by default, and consume model-ready wind
 without implicit height conversion. `rcc_nws_wbgt` is the Dim228 + RCC-NWS
 combination evaluated in RCC WP-25-001, not the complete operational NDFD
 forecast preprocessing chain. See [RCC estimated WBGT](docs/src/rcc-wbgt.md).

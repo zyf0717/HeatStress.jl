@@ -32,8 +32,9 @@ end
     LiljegrenClearnessFraction()
 
 Estimate the direct-horizontal/GHI fraction from the Liljegren clearness-index
-relation. Supplied GHI is never capped; only the empirical clearness argument
-is bounded.
+relation. The RCC station models cap clearness at 0.85 and the estimated
+fraction at 0.9. The Liljegren model uses the uncapped clearness ratio and
+bounds the fraction to [0, 1].
 """
 struct LiljegrenClearnessFraction <: RadiationPartitionPolicy end
 
