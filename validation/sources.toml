@@ -1110,7 +1110,7 @@ status = "validated"
 source = "rccwbgt_c"
 location = "v1 station input domain, saturated identity, 0.85 and 0.9 partition caps, 89.5° beam cutoff, 87° twilight rejection and per-row failures"
 implementation = "src/rcc/solar.jl; src/rcc/row_execution.jl; src/rcc/psychrometrics.jl"
-validation = "test/test_rcc_scalar.jl"
+validation = "test/test_rcc_scalar.jl and validation/compare_rcc_kernel.jl"
 
 [items.dim207_globe]
 kind = "equation"
