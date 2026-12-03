@@ -21,7 +21,7 @@ those are independently curated source/invariant records described in
 
 `generate_rcc_wbgt.jl` independently regenerates `fixtures/rcc_wbgt.csv` at
 256-bit precision. It directly evaluates the published NWS psychrometric,
-RCC-NWS, RCCNL and both Dimiceli globe equations, and computes WBGT with
+RCC-NWS, RCCNL and three Dimiceli globe equations, and computes WBGT with
 both fixed and estimated direct fractions.
 
 The fixture-family filenames are stable while their current contents are

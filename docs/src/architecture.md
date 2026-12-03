@@ -44,7 +44,7 @@ named RCC scalar/batch API
   -> NWS fixed-iteration psychrometric wet bulb
   -> RCC-NWS or RCCNL natural wet bulb
   -> RCC direct partition or caller override
-  -> Dim228 or Dim167L globe temperature
+  -> Dim228, Dim207 or Dim167L globe temperature
   -> WBGTResult / WBGTBatchResult materialisation
 ```
 

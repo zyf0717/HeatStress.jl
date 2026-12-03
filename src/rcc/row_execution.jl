@@ -1,4 +1,4 @@
-@enum _RCCWBGTCombination _RCCD167L _RCCNWS
+@enum _RCCWBGTCombination _RCCD167L _RCCD207 _RCCNWS
 
 @inline _rcc_partition_value_type(::LiljegrenClearnessFraction) = Union{}
 @inline _rcc_partition_value_type(policy::FixedDirectFraction{<:Real}) =
@@ -69,6 +69,8 @@ function _rcc_row_from_time(
     fraction = _rcc_partition(partition, ghi, cosine, distance_au)
     coefficient = if combination == _RCCD167L
         RCC_DIM167L_DAY_COEFFICIENT
+    elseif combination == _RCCD207
+        RCC_DIM207_DAY_COEFFICIENT
     else
         RCC_DIM228_DAY_COEFFICIENT
     end

@@ -38,12 +38,17 @@ using Test
         args = (common[1:3]..., DateTime(row.time), row.longitude_deg, row.latitude_deg)
         weather = (; ghi_w_m2 = row.ghi_w_m2, pressure_hpa = row.pressure_hpa)
         for (model, expected) in ((rccd167l_wbgt, row.default_167l_wbgt_c),
+                                  (rccd207_wbgt, row.default_207_wbgt_c),
                                   (rcc_nws_wbgt, row.default_nws_wbgt_c))
             diagnostic = model(args...; weather..., diagnostics = true)
             @test diagnostic.status == :ok
             @test diagnostic.psychrometric_wet_bulb_c ≈ row.psychrometric_wet_bulb_c atol=row.atol_c
             @test diagnostic.wbgt_c ≈ expected atol=row.atol_c
         end
+        dim207 = dim207_globe_temperature(common..., row.solar_zenith_deg, row.direct_fraction)
+        @test dim207 ≈ row.dim207_globe_c atol=row.atol_c
+        fixed207 = rccd207_wbgt(args...; weather..., partition = FixedDirectFraction(row.direct_fraction))
+        @test fixed207.wbgt_c ≈ row.rccd207_wbgt_c atol=row.atol_c
 
         policy = FixedDirectFraction(row.direct_fraction)
         nws = rcc_nws_wbgt(
@@ -140,7 +145,7 @@ end
     day = DateTime(2025, 3, 20, 12)
     night = DateTime(2025, 3, 20)
     estimate(time; ghi=0.0, air=29., humidity=65., wind=2., lon=0., lat=0., pressure=1010.) =
-        rccd167l_wbgt(air, humidity, wind, time, lon, lat; ghi_w_m2=ghi, pressure_hpa=pressure,
+        rccd207_wbgt(air, humidity, wind, time, lon, lat; ghi_w_m2=ghi, pressure_hpa=pressure,
                      diagnostics=true)
     @test estimate(night; ghi=prevfloat(0.5)) == estimate(night)
     @test estimate(day; ghi=prevfloat(0.5)) == estimate(day)
@@ -167,10 +172,10 @@ end
     end
     utc = DateTime(2025, 3, 20, 9)
     bright = (32., 55., 2., utc, 0., 0.)
-    @test rccd167l_wbgt(bright...; ghi_w_m2=1000., partition=LiljegrenClearnessFraction()) ==
-          rccd167l_wbgt(bright...; ghi_w_m2=1000., partition=FixedDirectFraction(0.9))
+    @test rccd207_wbgt(bright...; ghi_w_m2=1000., partition=LiljegrenClearnessFraction()) ==
+          rccd207_wbgt(bright...; ghi_w_m2=1000., partition=FixedDirectFraction(0.9))
     for zenith in (prevfloat(87.), 87., nextfloat(87.))
-        globe(ghi) = dim167l_globe_temperature(29., 65., 2., ghi, zenith, 0.6)
+        globe(ghi) = dim207_globe_temperature(29., 65., 2., ghi, zenith, 0.6)
         @test globe(prevfloat(0.5)) == globe(0.)
         @test ismissing(globe(0.5)) == (zenith >= 87.)
     end

@@ -5,6 +5,7 @@ const RCC_DIMICELI_GLOBE_EMISSIVITY = 0.95
 const RCC_DIMICELI_SURFACE_ALBEDO = 0.2
 const RCC_DIMICELI_MINIMUM_WIND_SPEED_M_S = 1.0
 const RCC_DIMICELI_DAY_ZENITH_DEG = 87.0
+const RCC_DIM207_DAY_COEFFICIENT = 0.207
 const RCC_DIM228_DAY_COEFFICIENT = 0.228
 const RCC_DIM167L_DAY_COEFFICIENT = 0.167
 const RCC_DIMICELI_WIND_EXPONENT = 0.58
@@ -115,6 +116,12 @@ end
 """Return the WP-25-001 Dim167L globe temperature in °C for GHI in W/m² and zenith in degrees."""
 function dim167l_globe_temperature(air, humidity, wind, ghi, zenith, direct_fraction)
     return _rcc_globe_component(RCC_DIM167L_DAY_COEFFICIENT, true,
+                                air, humidity, wind, ghi, zenith, direct_fraction)
+end
+
+"""Return the WP-25-001 Dim207 globe temperature in °C for GHI in W/m² and zenith in degrees."""
+function dim207_globe_temperature(air, humidity, wind, ghi, zenith, direct_fraction)
+    return _rcc_globe_component(RCC_DIM207_DAY_COEFFICIENT, false,
                                 air, humidity, wind, ghi, zenith, direct_fraction)
 end
 

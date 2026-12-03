@@ -47,7 +47,7 @@ contract. The component globe functions take solar zenith in degrees and a
 direct-horizontal/GHI fraction. `ghi_w_m2` is required by composed calls.
 
 At saturation the NWS psychrometric wet bulb equals air temperature. Otherwise
-the solver performs five Newton updates. Dim228 and Dim167L use a 1 m/s
+the solver performs five Newton updates. Dim228, Dim167L and Dim207 use a 1 m/s
 globe wind floor and a night coefficient of zero at zenith ≥87°. Station rows
 follow the RCC input, solar and failure rules in [RCC estimated WBGT](@ref).
 Standalone component arguments outside their numeric ranges raise an

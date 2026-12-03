@@ -235,6 +235,18 @@ function rccd167l_wbgt!(wbgt_out, wet_out, globe_out, air, humidity, wind, time,
                       time, longitude, latitude; kwargs...)
 end
 
+"""Return aligned RCCD207 WBGT and component temperatures."""
+function rccd207_wbgt_batch(air, humidity, wind, time, longitude, latitude; kwargs...)
+    return _rcc_wbgt_batch(_RCCD207, air, humidity, wind, time, longitude, latitude; kwargs...)
+end
+
+"""Write aligned RCCD207 WBGT and component temperatures."""
+function rccd207_wbgt!(wbgt_out, wet_out, globe_out, air, humidity, wind, time,
+                        longitude, latitude; kwargs...)
+    return _rcc_wbgt!(_RCCD207, wbgt_out, wet_out, globe_out, air, humidity, wind,
+                      time, longitude, latitude; kwargs...)
+end
+
 """Return aligned RCC-NWS WBGT and component temperatures."""
 function rcc_nws_wbgt_batch(air, humidity, wind, time, longitude, latitude; kwargs...)
     return _rcc_wbgt_batch(_RCCNWS, air, humidity, wind, time, longitude, latitude; kwargs...)

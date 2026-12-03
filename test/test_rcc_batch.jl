@@ -22,6 +22,13 @@ using Test
             partition = FixedDirectFraction(direct[i]),
         ) for i in eachindex(air)
     ]
+    scalar_207 = [
+        rccd207_wbgt(
+            air[i], humidity[i], wind[i], time[i], longitude[i], latitude[i];
+            ghi_w_m2 = ghi[i], pressure_hpa = pressure[i],
+            partition = FixedDirectFraction(direct[i]),
+        ) for i in eachindex(air)
+    ]
     scalar_nws = [
         rcc_nws_wbgt(
             air[i], humidity[i], wind[i], time[i], longitude[i], latitude[i];
@@ -32,6 +39,7 @@ using Test
 
     for (batch_function, scalar) in (
         (rccd167l_wbgt_batch, scalar_rccd),
+        (rccd207_wbgt_batch, scalar_207),
         (rcc_nws_wbgt_batch, scalar_nws),
     )
         batch = batch_function(
@@ -45,6 +53,7 @@ using Test
 
     for (mutating, scalar) in (
         (rccd167l_wbgt!, scalar_rccd),
+        (rccd207_wbgt!, scalar_207),
         (rcc_nws_wbgt!, scalar_nws),
     )
         wbgt = fill!(Vector{Union{Missing,Float64}}(undef, length(rows)), missing)
@@ -171,14 +180,14 @@ end
     args = ([30., 30., 30., 30., 31.], fill(60., 5), fill(1., 5), times,
             Union{Missing,Float64}[0., 0., missing, 0., 0.], 0.)
     weather = (; ghi_w_m2=[800., 0.5, 800., 1e300, 800.], diagnostics=true)
-    batch = rccd167l_wbgt_batch(args...; weather...)
+    batch = rccd207_wbgt_batch(args...; weather...)
     @test batch.status == [:ok, :outside_model_domain, :invalid_input, :numeric_error, :ok]
     for field in values(batch)[2:end]
         @test all(ismissing, field[2:4])
         @test all(isfinite, field[[1, 5]])
     end
     wbgt = similar(batch.wbgt_c)
-    inplace = rccd167l_wbgt!(wbgt, similar(wbgt), similar(wbgt), args...; weather...)
+    inplace = rccd207_wbgt!(wbgt, similar(wbgt), similar(wbgt), args...; weather...)
     @test isequal(inplace, batch)
     @test inplace.wbgt_c === wbgt
 end

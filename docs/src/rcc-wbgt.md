@@ -1,12 +1,13 @@
 # RCC estimated WBGT
 
-HeatStress provides two estimators from RCC WP-25-001:
+HeatStress provides three estimators from RCC WP-25-001:
 
 - `rccd167l_wbgt`: Dim167L globe temperature plus RCCNL natural wet bulb.
+- `rccd207_wbgt`: Dim207 globe temperature plus RCCNL natural wet bulb.
 - `rcc_nws_wbgt`: the report's evaluated Dim228 globe plus RCC-NWS natural
   wet-bulb combination.
 
-Both return `WBGTResult`; their aligned batches return `WBGTBatchResult`. They
+All three return `WBGTResult`; their aligned batches return `WBGTBatchResult`. They
 are estimated-WBGT models from meteorological inputs, unlike
 `wbgt_with_solar_load` and `wbgt_without_solar_load`, which combine measured or
 otherwise supplied component temperatures.
@@ -24,7 +25,7 @@ result = rccd167l_wbgt(
 Supply air temperature above −237.3 °C, relative humidity in (0, 100] percent,
 positive station pressure in hPa, model-ready wind in m/s, and nonnegative
 measured or modelled GHI in W/m². RCCNL requires positive wind. RCC-NWS
-accepts zero wind. Both globe equations apply a 1 m/s wind floor.
+accepts zero wind. All three globe equations apply a 1 m/s wind floor.
 
 With the default `partition=LiljegrenClearnessFraction()`, the RCC estimators use USNO geometric
 solar coordinates and Earth–Sun distance for UTC years 1800 through 2199.
@@ -57,6 +58,8 @@ rcc_nws_natural_wet_bulb_temperature(air_c, rh_percent, wind_m_s, ghi_w_m2;
                                       pressure_hpa=1010.0)
 rccnl_natural_wet_bulb_temperature(air_c, rh_percent, wind_m_s, ghi_w_m2;
                                     pressure_hpa=1010.0)
+dim207_globe_temperature(air_c, rh_percent, wind_m_s, ghi_w_m2,
+                         solar_zenith_deg, direct_fraction)
 dim228_globe_temperature(air_c, rh_percent, wind_m_s, ghi_w_m2,
                          solar_zenith_deg, direct_fraction)
 dim167l_globe_temperature(air_c, rh_percent, wind_m_s, ghi_w_m2,
@@ -103,8 +106,12 @@ model selection remains an application decision.
 HeatStress.psychrometric_wet_bulb_nws
 HeatStress.rcc_nws_natural_wet_bulb_temperature
 HeatStress.rccnl_natural_wet_bulb_temperature
+HeatStress.dim207_globe_temperature
 HeatStress.dim228_globe_temperature
 HeatStress.dim167l_globe_temperature
+HeatStress.rccd207_wbgt
+HeatStress.rccd207_wbgt_batch
+HeatStress.rccd207_wbgt!
 HeatStress.rccd167l_wbgt
 HeatStress.rcc_nws_wbgt
 HeatStress.rccd167l_wbgt_batch

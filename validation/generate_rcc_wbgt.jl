@@ -9,8 +9,8 @@ const HEADER = (
     "pressure_hpa", "direct_fraction", "solar_zenith_deg",
     "psychrometric_wet_bulb_c", "rcc_nws_natural_wet_bulb_c",
     "rccnl_natural_wet_bulb_c", "dim228_globe_c", "dim167l_globe_c",
-    "rcc_nws_wbgt_c", "rccd167l_wbgt_c",
-    "default_nws_wbgt_c", "default_167l_wbgt_c", "atol_c", "rtol",
+    "rcc_nws_wbgt_c", "rccd167l_wbgt_c", "dim207_globe_c", "rccd207_wbgt_c",
+    "default_nws_wbgt_c", "default_167l_wbgt_c", "default_207_wbgt_c", "atol_c", "rtol",
 )
 
 bf(value::AbstractString) = parse(BigFloat, value)
@@ -137,14 +137,17 @@ function row(case)
     dim167 = globe(air, rh, wind, ghi, zenith, direct, bf("0.167"), true)
     nws_wbgt = bf("0.1") * air + bf("0.2") * dim228 + bf("0.7") * nws_wet
     rccd_wbgt = bf("0.1") * air + bf("0.2") * dim167 + bf("0.7") * nonlinear_wet
+    dim207 = globe(air, rh, wind, ghi, zenith, direct, bf("0.207"), false)
+    rccd207 = bf("0.1") * air + bf("0.2") * dim207 + bf("0.7") * nonlinear_wet
     fraction = station_fraction(ghi, zenith, distance)
-    defaults = map(((nws_wet, "0.228", false), (nonlinear_wet, "0.167", true))) do (natural, h, modified)
+    defaults = map(((nws_wet, "0.228", false), (nonlinear_wet, "0.167", true),
+                    (nonlinear_wet, "0.207", false))) do (natural, h, modified)
         tg = globe(air, rh, wind, ghi, zenith, fraction, bf(h), modified)
         return bf("0.1") * air + bf("0.2") * tg + bf("0.7") * natural
     end
     numbers = (
         longitude, latitude, air, rh, wind, ghi, pressure, direct, zenith, wet,
-        nws_wet, nonlinear_wet, dim228, dim167, nws_wbgt, rccd_wbgt, defaults...,
+        nws_wet, nonlinear_wet, dim228, dim167, nws_wbgt, rccd_wbgt, dim207, rccd207, defaults...,
     )
     return join((
         case.id,

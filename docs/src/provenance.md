@@ -24,7 +24,7 @@ WP-25-001 (April 2025). The implementation independently expresses its NWS
 Appendix B psychrometric procedure, equations 3-4 and 8-9, and Table 5 model
 combinations. Dimiceli and Piltz supplies the globe linearization derivation.
 
-RCCD167L combines its globe estimate with RCCNL `Tnwb`. `rcc_nws_wbgt` combines
+RCCD167L and RCCD207 combine their respective globe estimates with RCCNL `Tnwb`. `rcc_nws_wbgt` combines
 Dim228 with RCC-NWS as evaluated by RCC; Boyer's NDFD design document is used
 to explicitly exclude operational cloud-cover, solar-flux, roughness,
 wind-height, pressure-reduction, albedo-grid and forecast-grid preprocessing.

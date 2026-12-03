@@ -78,3 +78,17 @@ chain.
 function rcc_nws_wbgt(air, humidity, wind, time, longitude, latitude; kwargs...)
     return _rcc_wbgt(_RCCNWS, air, humidity, wind, time, longitude, latitude; kwargs...)
 end
+
+"""
+    rccd207_wbgt(air_temperature_c, relative_humidity_percent,
+                  wind_speed_m_s, time, longitude_deg, latitude_deg;
+                  ghi_w_m2, pressure_hpa=1010.0,
+                  partition=LiljegrenClearnessFraction(), diagnostics=false)
+
+Estimate WBGT using the RCC WP-25-001 Dim207 globe and RCCNL natural
+wet-bulb components. GHI is required and wind is consumed without height
+conversion.
+"""
+function rccd207_wbgt(air, humidity, wind, time, longitude, latitude; kwargs...)
+    return _rcc_wbgt(_RCCD207, air, humidity, wind, time, longitude, latitude; kwargs...)
+end
