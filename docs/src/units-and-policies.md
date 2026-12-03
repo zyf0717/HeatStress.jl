@@ -46,12 +46,12 @@ m/s, GHI in W/m², station pressure in hPa, and the common timestamp/coordinate
 contract. The component globe functions take solar zenith in degrees and a
 direct-horizontal/GHI fraction. `ghi_w_m2` is required by composed calls.
 
-The NWS psychrometric component uses exactly five published Newton updates.
-RCCNL requires strictly positive wind. Dim228 and Dim167L use a fixed 1 m/s
-wind floor and treat `zenith >= 87°` as night (`h=0`). No `LiljegrenConfig`
-field changes these fixed source contracts. Invalid domains throw
-`ArgumentError`; a missing scientific input returns `missing` or missing result
-fields.
+At saturation the NWS psychrometric wet bulb equals air temperature. Otherwise
+the solver performs five Newton updates. Dim228, Dim167L and Dim207 use a 1 m/s
+globe wind floor and a night coefficient of zero at zenith ≥87°. Station rows
+follow the RCC input, solar and failure rules in [RCC estimated WBGT](@ref).
+Standalone component arguments outside their numeric ranges raise an
+`ArgumentError`. An undefined component estimate returns `missing`.
 
 ## Scalar Liljegren model
 

@@ -6,11 +6,8 @@
     pressure_hpa::T;
     positive_wind::Bool,
 ) where {T<:AbstractFloat}
-    _rcc_validate_air_temperature(air_temperature_c)
-    _rcc_validate_relative_humidity(relative_humidity_percent)
     _rcc_validate_wind(wind_speed_m_s; positive = positive_wind)
     _rcc_validate_ghi(ghi_w_m2)
-    _rcc_validate_pressure(pressure_hpa)
     return _psychrometric_wet_bulb_nws(
         air_temperature_c,
         relative_humidity_percent,
@@ -34,6 +31,11 @@ function _rcc_nws_natural_wet_bulb_temperature(
         positive_wind = false,
     )
     ismissing(wet_bulb_c) && return missing
+    return _rcc_nws_wet(air_temperature_c, wet_bulb_c, wind_speed_m_s, _rcc_effective_ghi(ghi_w_m2))
+end
+
+function _rcc_nws_wet(air_temperature_c::T, wet_bulb_c::T, wind_speed_m_s::T,
+                   ghi_w_m2::T) where {T<:AbstractFloat}
     wet_bulb_depression_c = air_temperature_c - wet_bulb_c
     return wet_bulb_c + convert(T, 0.001651) * ghi_w_m2 -
            convert(T, 0.09555) * wind_speed_m_s +
@@ -57,8 +59,13 @@ function _rccnl_natural_wet_bulb_temperature(
         positive_wind = true,
     )
     ismissing(wet_bulb_c) && return missing
+    return _rccnl_wet(air_temperature_c, wet_bulb_c, wind_speed_m_s, _rcc_effective_ghi(ghi_w_m2))
+end
+
+function _rccnl_wet(air_temperature_c::T, wet_bulb_c::T, wind_speed_m_s::T,
+                   ghi_w_m2::T) where {T<:AbstractFloat}
     wet_bulb_depression_c = air_temperature_c - wet_bulb_c
-    numerator = -convert(T, 3e-6) * ghi_w_m2^2 +
+    numerator = -convert(T, 3e-6) * ghi_w_m2 * ghi_w_m2 +
                 convert(T, 0.0046) * ghi_w_m2 +
                 convert(T, 0.135) * wet_bulb_depression_c
     return wet_bulb_c + numerator / wind_speed_m_s^convert(T, 0.15) -

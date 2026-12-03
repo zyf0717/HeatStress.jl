@@ -1,12 +1,13 @@
 # RCC estimated WBGT
 
-HeatStress provides two first-class estimators from RCC WP-25-001:
+HeatStress provides three estimators from RCC WP-25-001:
 
 - `rccd167l_wbgt`: Dim167L globe temperature plus RCCNL natural wet bulb.
+- `rccd207_wbgt`: Dim207 globe temperature plus RCCNL natural wet bulb.
 - `rcc_nws_wbgt`: the report's evaluated Dim228 globe plus RCC-NWS natural
   wet-bulb combination.
 
-Both return `WBGTResult`; their aligned batches return `WBGTBatchResult`. They
+All three return `WBGTResult`; their aligned batches return `WBGTBatchResult`. They
 are estimated-WBGT models from meteorological inputs, unlike
 `wbgt_with_solar_load` and `wbgt_without_solar_load`, which combine measured or
 otherwise supplied component temperatures.
@@ -21,19 +22,33 @@ result = rccd167l_wbgt(
 )
 ```
 
-Relative humidity is percent. GHI is mandatory: the RCC APIs do not substitute
-HeatStress's clear-sky estimate. Wind is model-ready and is not height-adjusted
-or stability-corrected internally. Use `wind_speed_at_height` explicitly when
-its independently sourced contract fits the caller's data. If station pressure
-is missing, the composed result retains the independently computable globe
-temperature while natural wet bulb and WBGT remain missing.
+Supply air temperature above −237.3 °C, relative humidity in (0, 100] percent,
+positive station pressure in hPa, model-ready wind in m/s, and nonnegative
+measured or modelled GHI in W/m². RCCNL requires positive wind. RCC-NWS
+accepts zero wind. All three globe equations apply a 1 m/s wind floor.
 
-The default `LiljegrenClearnessFraction()` follows the direct-beam partition
-used for the WP-25-001 evaluation. `FixedDirectFraction(value)` is an explicit
-alternative. Both Dimiceli globe variants apply the report's 1 m/s wind floor,
-surface albedo 0.2, 87-degree day/night threshold, and historical fixed
-constants. RCCNL requires strictly positive wind because equation 9 divides by
-`u^0.15` and the source gives no RCCNL floor.
+With the default `partition=LiljegrenClearnessFraction()`, the RCC estimators use USNO geometric
+solar coordinates and Earth–Sun distance for UTC years 1800 through 2199.
+Julia timestamps have millisecond resolution. Float64 station inputs match the
+precision of the C ABI. Float32 results are rounded after the calculation.
+The clearness ratio used in the direct-beam calculation is capped at 0.85
+and the direct fraction at 0.9. Direct beam is zero at zenith ≥89.5°.
+`FixedDirectFraction(value)` overrides the RCC partition.
+
+RCC calculations treat GHI below 0.5 W/m² as zero. A reading of exactly
+0.5 W/m² counts as radiation. At zenith ≥87° with positive effective GHI
+the station observation is outside the model domain. At zero effective GHI
+the normal day or night globe coefficient applies.
+
+Pass `diagnostics=true` to an RCC scalar or batch estimator to obtain a named tuple
+with `status`, `psychrometric_wet_bulb_c`, `natural_wet_bulb_c`,
+`globe_temperature_c` and `wbgt_c`. The status is `:ok`, `:invalid_input`,
+`:outside_model_domain` or `:numeric_error`. All returned temperatures are
+`missing` for a failed or incomplete station observation. The ordinary scalar
+and batch results use the same row decisions. Batches continue past failed
+observations. Diagnostic batches return a vector for each field. The `!` form
+uses the three supplied output vectors and allocates the status and psychrometric
+vectors when diagnostics are requested. Malformed calls, including incompatible array lengths, raise exceptions.
 
 ## Component functions
 
@@ -43,6 +58,8 @@ rcc_nws_natural_wet_bulb_temperature(air_c, rh_percent, wind_m_s, ghi_w_m2;
                                       pressure_hpa=1010.0)
 rccnl_natural_wet_bulb_temperature(air_c, rh_percent, wind_m_s, ghi_w_m2;
                                     pressure_hpa=1010.0)
+dim207_globe_temperature(air_c, rh_percent, wind_m_s, ghi_w_m2,
+                         solar_zenith_deg, direct_fraction)
 dim228_globe_temperature(air_c, rh_percent, wind_m_s, ghi_w_m2,
                          solar_zenith_deg, direct_fraction)
 dim167l_globe_temperature(air_c, rh_percent, wind_m_s, ghi_w_m2,
@@ -70,17 +87,15 @@ rccd167l_wbgt!(wbgt_out, wet_out, globe_out,
 ```
 
 Coordinates, GHI, pressure, and a fixed fraction may be shared scalars or
-aligned vectors. Shapes, output storage, domains, and aliases are validated
-before preallocated writes. `threaded=true` is intentionally unavailable in
-v0.4.0: these non-iterative rows require workload profiling before adding a
-threading policy.
+aligned vectors. Shapes, output storage, partition arguments and aliasing are checked before
+preallocated writes. RCC batches execute serially.
 
 ## NWS scope boundary
 
 `rcc_nws_wbgt` names the component combination documented and evaluated in
 RCC WP-25-001 Table 5. It is not a bit-for-bit implementation of the current
 NWS/NDFD forecast production chain. In particular, it excludes NDFD cloud-cover
-solar estimation, direct-fraction capping, land-cover wind downscaling,
+solar estimation, land-cover wind downscaling,
 pressure reduction, gridded albedo, and forecast-grid processing.
 
 Source fidelity and independent equation fixtures do not establish universal
@@ -91,8 +106,12 @@ model selection remains an application decision.
 HeatStress.psychrometric_wet_bulb_nws
 HeatStress.rcc_nws_natural_wet_bulb_temperature
 HeatStress.rccnl_natural_wet_bulb_temperature
+HeatStress.dim207_globe_temperature
 HeatStress.dim228_globe_temperature
 HeatStress.dim167l_globe_temperature
+HeatStress.rccd207_wbgt
+HeatStress.rccd207_wbgt_batch
+HeatStress.rccd207_wbgt!
 HeatStress.rccd167l_wbgt
 HeatStress.rcc_nws_wbgt
 HeatStress.rccd167l_wbgt_batch

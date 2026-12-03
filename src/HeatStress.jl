@@ -33,6 +33,7 @@ include("liljegren/result_materialisation.jl")
 include("liljegren/row_execution.jl")
 include("liljegren/api.jl")
 include("liljegren/batch.jl")
+include("rcc/solar.jl")
 include("rcc/psychrometrics.jl")
 include("rcc/natural_wet_bulb.jl")
 include("rcc/globe_temperature.jl")
@@ -104,7 +105,11 @@ export DewPointPolicy,
     rccnl_natural_wet_bulb_temperature,
     rcc_nws_natural_wet_bulb_temperature,
     dim167l_globe_temperature,
+    dim207_globe_temperature,
     dim228_globe_temperature,
+    rccd207_wbgt,
+    rccd207_wbgt_batch,
+    rccd207_wbgt!,
     rccd167l_wbgt,
     rcc_nws_wbgt,
     rccd167l_wbgt_batch,

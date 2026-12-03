@@ -110,10 +110,10 @@ documented in [Units and input policies](@ref).
 ```julia
 rccd167l_wbgt(air, relative_humidity, wind, time, longitude, latitude;
                ghi_w_m2, pressure_hpa=1010,
-               partition=LiljegrenClearnessFraction())
+               partition=LiljegrenClearnessFraction(), diagnostics=false)
 rcc_nws_wbgt(air, relative_humidity, wind, time, longitude, latitude;
               ghi_w_m2, pressure_hpa=1010,
-              partition=LiljegrenClearnessFraction())
+              partition=LiljegrenClearnessFraction(), diagnostics=false)
 
 rccd167l_wbgt_batch(air, relative_humidity, wind, time, longitude, latitude;
                      ghi_w_m2, pressure_hpa=1010, threaded=false)
@@ -121,9 +121,10 @@ rcc_nws_wbgt_batch(air, relative_humidity, wind, time, longitude, latitude;
                     ghi_w_m2, pressure_hpa=1010, threaded=false)
 ```
 
+`rccd207_wbgt` and `rccd207_wbgt_batch` accept the same arguments.
 The corresponding `!` forms accept three output vectors first. Component APIs
 cover NWS psychrometric wet bulb, RCC-NWS/RCCNL natural wet bulb, and
-Dim228/Dim167L globe temperature. See [RCC estimated WBGT](@ref) for exact
+Dim228/Dim207/Dim167L globe temperature. See [RCC estimated WBGT](@ref) for exact
 contracts and the operational-NDFD scope boundary.
 
 ## Types

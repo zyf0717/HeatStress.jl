@@ -9,7 +9,8 @@ const HEADER = (
     "pressure_hpa", "direct_fraction", "solar_zenith_deg",
     "psychrometric_wet_bulb_c", "rcc_nws_natural_wet_bulb_c",
     "rccnl_natural_wet_bulb_c", "dim228_globe_c", "dim167l_globe_c",
-    "rcc_nws_wbgt_c", "rccd167l_wbgt_c", "atol_c", "rtol",
+    "rcc_nws_wbgt_c", "rccd167l_wbgt_c", "dim207_globe_c", "rccd207_wbgt_c",
+    "default_nws_wbgt_c", "default_167l_wbgt_c", "default_207_wbgt_c", "atol_c", "rtol",
 )
 
 bf(value::AbstractString) = parse(BigFloat, value)
@@ -24,6 +25,10 @@ const CASES = (
      air="34", rh="82", wind="1.2", ghi="720", pressure="1008", direct="0.55"),
     (id="low_sun", time=DateTime(2025, 3, 20, 7), lon="0", lat="0",
      air="24", rh="65", wind="0.4", ghi="80", pressure="1010", direct="0.12"),
+    (id="high_clearness", time=DateTime(2025, 3, 20, 9), lon="0", lat="0",
+     air="32", rh="55", wind="2", ghi="1000", pressure="1010", direct="0.85"),
+    (id="twilight_day", time=DateTime(2025, 3, 20, 6, 19, 28), lon="0", lat="0",
+     air="29", rh="65", wind="2", ghi="30", pressure="1010", direct="0.2"),
     (id="night_zero_radiation", time=DateTime(2025, 7, 1, 0), lon="0", lat="0",
      air="27", rh="75", wind="1.5", ghi="0", pressure="1000", direct="0.7"),
     (id="saturated", time=DateTime(2025, 9, 1, 14), lon="10", lat="45",
@@ -34,28 +39,25 @@ const CASES = (
      air="8", rh="88", wind="7", ghi="120", pressure="1030", direct="0.2"),
 )
 
-function solar_zenith(time, longitude, latitude)
-    day = dayofyear(time)
-    gamma = bf("2") * big(π) * bf(string(day - 1)) / bf("365")
-    declination = bf("0.006918") - bf("0.399912") * cos(gamma) +
-        bf("0.070257") * sin(gamma) - bf("0.006758") * cos(bf("2") * gamma) +
-        bf("0.000907") * sin(bf("2") * gamma) -
-        bf("0.002697") * cos(bf("3") * gamma) +
-        bf("0.00148") * sin(bf("3") * gamma)
-    equation = bf("0.0000075") + bf("0.001868") * cos(gamma) -
-        bf("0.032077") * sin(gamma) - bf("0.014615") * cos(bf("2") * gamma) -
-        bf("0.040849") * sin(bf("2") * gamma)
-    equation_minutes = equation * bf("720") / big(π)
-    utc_minutes = bf(string(60hour(time) + minute(time))) +
-                  bf(string(second(time))) / bf("60") +
-                  bf(string(millisecond(time))) / bf("60000")
-    hour_angle = big(π) * (
-        utc_minutes + equation_minutes + bf("4") * longitude - bf("720")
-    ) / bf("720")
-    latitude_rad = latitude * big(π) / bf("180")
-    cosine = sin(latitude_rad) * sin(declination) +
-             cos(latitude_rad) * cos(declination) * cos(hour_angle)
-    return acos(clamp(cosine, bf("-1"), bf("1"))) * bf("180") / big(π)
+# USNO approximate coordinates, expressed in degrees at 256-bit precision.
+function solar_position(time, longitude, latitude)
+    days = BigFloat(Dates.value(time - DateTime(2000, 1, 1, 12))) / 86_400_000
+    anomaly = bf("357.529") + bf("0.98560028") * days
+    mean_lon = bf("280.459") + bf("0.98564736") * days
+    ecliptic = mean_lon + bf("1.915") * sind(anomaly) + bf("0.020") * sind(2anomaly)
+    tilt = bf("23.439") - bf("0.00000036") * days
+    ra = atand(cosd(tilt) * sind(ecliptic), cosd(ecliptic))
+    dec = asind(sind(tilt) * sind(ecliptic))
+    hour_angle = 360 * days + longitude + mean_lon - ra
+    cosine = sind(latitude) * sind(dec) + cosd(latitude) * cosd(dec) * cosd(hour_angle)
+    distance = bf("1.00014") - bf("0.01671") * cosd(anomaly) - bf("0.00014") * cosd(2anomaly)
+    return acosd(clamp(cosine, -1, 1)), distance
+end
+
+function station_fraction(ghi, zenith, distance)
+    (ghi == 0 || zenith >= bf("89.5")) && return zero(ghi)
+    k = min(ghi * distance^2 / (1367 * cosd(zenith)), bf("0.85"))
+    return min(exp(3 - bf("1.34") * k - bf("1.65") / k), bf("0.9"))
 end
 
 function psychrometric_wet_bulb(air, rh, pressure)
@@ -129,15 +131,23 @@ function row(case)
     air, rh, wind, ghi, pressure, direct =
         bf.((case.air, case.rh, case.wind, case.ghi, case.pressure, case.direct))
     longitude, latitude = bf.((case.lon, case.lat))
-    zenith = solar_zenith(case.time, longitude, latitude)
+    zenith, distance = solar_position(case.time, longitude, latitude)
     wet, nws_wet, nonlinear_wet = natural_wet_bulbs(air, rh, wind, ghi, pressure)
     dim228 = globe(air, rh, wind, ghi, zenith, direct, bf("0.228"), false)
     dim167 = globe(air, rh, wind, ghi, zenith, direct, bf("0.167"), true)
     nws_wbgt = bf("0.1") * air + bf("0.2") * dim228 + bf("0.7") * nws_wet
     rccd_wbgt = bf("0.1") * air + bf("0.2") * dim167 + bf("0.7") * nonlinear_wet
+    dim207 = globe(air, rh, wind, ghi, zenith, direct, bf("0.207"), false)
+    rccd207 = bf("0.1") * air + bf("0.2") * dim207 + bf("0.7") * nonlinear_wet
+    fraction = station_fraction(ghi, zenith, distance)
+    defaults = map(((nws_wet, "0.228", false), (nonlinear_wet, "0.167", true),
+                    (nonlinear_wet, "0.207", false))) do (natural, h, modified)
+        tg = globe(air, rh, wind, ghi, zenith, fraction, bf(h), modified)
+        return bf("0.1") * air + bf("0.2") * tg + bf("0.7") * natural
+    end
     numbers = (
         longitude, latitude, air, rh, wind, ghi, pressure, direct, zenith, wet,
-        nws_wet, nonlinear_wet, dim228, dim167, nws_wbgt, rccd_wbgt,
+        nws_wet, nonlinear_wet, dim228, dim167, nws_wbgt, rccd_wbgt, dim207, rccd207, defaults...,
     )
     return join((
         case.id,

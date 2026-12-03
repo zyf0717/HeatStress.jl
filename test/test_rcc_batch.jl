@@ -22,6 +22,13 @@ using Test
             partition = FixedDirectFraction(direct[i]),
         ) for i in eachindex(air)
     ]
+    scalar_207 = [
+        rccd207_wbgt(
+            air[i], humidity[i], wind[i], time[i], longitude[i], latitude[i];
+            ghi_w_m2 = ghi[i], pressure_hpa = pressure[i],
+            partition = FixedDirectFraction(direct[i]),
+        ) for i in eachindex(air)
+    ]
     scalar_nws = [
         rcc_nws_wbgt(
             air[i], humidity[i], wind[i], time[i], longitude[i], latitude[i];
@@ -32,6 +39,7 @@ using Test
 
     for (batch_function, scalar) in (
         (rccd167l_wbgt_batch, scalar_rccd),
+        (rccd207_wbgt_batch, scalar_207),
         (rcc_nws_wbgt_batch, scalar_nws),
     )
         batch = batch_function(
@@ -45,6 +53,7 @@ using Test
 
     for (mutating, scalar) in (
         (rccd167l_wbgt!, scalar_rccd),
+        (rccd207_wbgt!, scalar_207),
         (rcc_nws_wbgt!, scalar_nws),
     )
         wbgt = fill!(Vector{Union{Missing,Float64}}(undef, length(rows)), missing)
@@ -89,7 +98,7 @@ using Test
     )
     @test all(ismissing, missing_pressure.wbgt_c)
     @test all(ismissing, missing_pressure.natural_wet_bulb_c)
-    @test all(!ismissing, missing_pressure.globe_temperature_c)
+    @test all(ismissing, missing_pressure.globe_temperature_c)
 
     air32 = Float32.(air[1:2])
     batch32 = rccd167l_wbgt_batch(
@@ -149,12 +158,13 @@ using Test
 
     invalid_wind = copy(wind)
     invalid_wind[2] = 0.0
-    @test_throws ArgumentError rccd167l_wbgt!(
+    mixed = rccd167l_wbgt!(
         output, similar(output), similar(output),
         air, humidity, invalid_wind, time, longitude, latitude;
         ghi_w_m2 = ghi, pressure_hpa = pressure, partition = policy,
     )
-    @test isequal(output, original)
+    @test all(ismissing, (mixed.wbgt_c[2], mixed.natural_wet_bulb_c[2], mixed.globe_temperature_c[2]))
+    @test isequal(output[3:end], getproperty.(scalar_rccd[3:end], :wbgt_c))
 
     nws_zero_wind = rcc_nws_wbgt_batch(
         [30.0], [50.0], [0.0], [DateTime(2025, 7, 1, 12)], 0.0, 0.0;
@@ -162,4 +172,22 @@ using Test
         partition = FixedDirectFraction(0.7),
     )
     @test isfinite(only(nws_zero_wind.wbgt_c))
+end
+
+@testset "RCC batch row diagnostics" begin
+    day = DateTime(2025, 3, 20, 12)
+    times = [day, DateTime(2025, 3, 20), day, day, day]
+    args = ([30., 30., 30., 30., 31.], fill(60., 5), fill(1., 5), times,
+            Union{Missing,Float64}[0., 0., missing, 0., 0.], 0.)
+    weather = (; ghi_w_m2=[800., 0.5, 800., 1e300, 800.], diagnostics=true)
+    batch = rccd207_wbgt_batch(args...; weather...)
+    @test batch.status == [:ok, :outside_model_domain, :invalid_input, :numeric_error, :ok]
+    for field in values(batch)[2:end]
+        @test all(ismissing, field[2:4])
+        @test all(isfinite, field[[1, 5]])
+    end
+    wbgt = similar(batch.wbgt_c)
+    inplace = rccd207_wbgt!(wbgt, similar(wbgt), similar(wbgt), args...; weather...)
+    @test isequal(inplace, batch)
+    @test inplace.wbgt_c === wbgt
 end
