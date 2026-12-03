@@ -1,3 +1,5 @@
+[![Published package version](https://docs.platform.juliahub.com/General/HeatStress/stable/version.svg)](https://github.com/zyf0717/HeatStress.jl/releases/latest) [![Julia 1.10+](https://img.shields.io/badge/Julia-1.10%2B-9558B2)](Project.toml) [![CI](https://github.com/zyf0717/HeatStress.jl/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/zyf0717/HeatStress.jl/actions/workflows/ci.yml?query=branch%3Amain) [![MIT license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+
 # HeatStress.jl
 
 HeatStress.jl is an independent MIT-licensed Julia package for heat-stress
