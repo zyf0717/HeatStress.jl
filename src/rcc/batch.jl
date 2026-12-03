@@ -83,8 +83,8 @@ function _execute_rcc_batch!(
     partition,
     diagnostics::Bool,
 ) where {T<:AbstractFloat}
-    statuses = diagnostics ? Vector{Symbol}(undef, rows) : nothing
-    psychrometric = diagnostics ? Vector{Union{Missing,T}}(undef, rows) : nothing
+    diagnostic_outputs = diagnostics ?
+        (Vector{Symbol}(undef, rows), Vector{Union{Missing,T}}(undef, rows)) : nothing
     for row in 1:rows
         status, psych, result = _rcc_row_from_time(
             combination,
@@ -99,7 +99,8 @@ function _execute_rcc_batch!(
             _partition_at(partition, row),
             T,
         )
-        if diagnostics
+        if diagnostic_outputs !== nothing
+            statuses, psychrometric = diagnostic_outputs
             statuses[row] = status
             psychrometric[row] = psych
         end
@@ -109,7 +110,8 @@ function _execute_rcc_batch!(
         @inbounds globe_out[firstindex(globe_out) + row - 1] = result.globe_temperature_c
     end
     values = WBGTBatchResult{T}(wbgt_out, wet_out, globe_out)
-    return diagnostics ? _rcc_diagnostics(statuses, psychrometric, values) : values
+    diagnostic_outputs === nothing && return values
+    return _rcc_diagnostics(diagnostic_outputs..., values)
 end
 
 function _rcc_wbgt!(

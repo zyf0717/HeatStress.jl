@@ -41,8 +41,9 @@ function _rcc_row_from_time(
     ::Type{T},
 ) where {T<:AbstractFloat}
     empty_result = WBGTResult{T}(missing, missing, missing)
-    if any(ismissing, (air_temperature_c, relative_humidity_percent, wind_speed_m_s,
-                       time, longitude_deg, latitude_deg, ghi_w_m2, pressure_hpa))
+    if ismissing(time) || ismissing(longitude_deg) || ismissing(latitude_deg) ||
+            any(ismissing, (air_temperature_c, relative_humidity_percent, wind_speed_m_s,
+                           ghi_w_m2, pressure_hpa))
         return (:invalid_input, missing, empty_result)
     end
 
