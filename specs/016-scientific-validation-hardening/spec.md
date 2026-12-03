@@ -95,7 +95,9 @@ Do not assert empirical accuracy or unsupported physical monotonicity.
 
 ## CI and reporting
 
-- Run standalone v3 recomputation and the full suite for every pull request.
+- Run the full suite and standalone v3 recomputation for every pull request.
+  Use Julia 1.10, as recorded in the fixture metadata, for byte-for-byte
+  recomputation.
 - Retain minimum-Julia threaded, current-Julia quality/docs and Windows jobs;
   add current-Julia macOS and `main` push validation.
 - Produce an LCOV artifact on current Linux without a percentage gate.
