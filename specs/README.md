@@ -60,6 +60,9 @@ for the v0.5.0 candidate. It supersedes incompatible Liljegren claims in
 earlier completed specifications without changing their historical release
 records.
 
+Spec 023 aligns RCC station calculations with the rccwbgt v1 kernel, adds
+RCCD207 and exposes per-observation status and temperature diagnostics.
+
 ## Status legend
 
 - `Planned` — requirements are captured; implementation has not met its acceptance criteria.
@@ -96,6 +99,7 @@ records.
 | 020 | [Batch geometry preprocessing evaluation](./020-batch-geometry-preprocessing/) | Complete | Profile-led experiment rejected; fused 008/011 baseline retained |
 | 021 | [RCC WBGT estimators](./021-rcc-wbgt-estimators/) | Complete | Additive v0.4.0 models; depends on completed 004, 008, 016 and 017 interfaces |
 | 022 | [Liljegren provenance conformance](./022-liljegren-provenance-conformance/) | Complete | Breaking v0.5.0 correction; supersedes incompatible Liljegren scientific claims in 003--019 |
+| 023 | [RCC kernel alignment](./023-rcc-kernel-alignment/) | In progress | Supersedes 021 RCC station preprocessing and failure behavior |
 
 The completed v0.1.0 path was `000–008 → Liljegren/core slice of 010 →
 publication gate of 011 → 012 → focused 013 audit → tag, release and General

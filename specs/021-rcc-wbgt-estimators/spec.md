@@ -50,3 +50,6 @@ Exact reproduction of NWS/NDFD cloud-cover, solar-flux, roughness, wind-height,
 pressure-reduction or forecast-grid preprocessing is excluded. No generic
 model abstraction, configurable RCC coefficient family, unrelated WBGT model,
 GPU implementation or observational-statistics oracle is in scope.
+
+The [023 RCC kernel alignment](../023-rcc-kernel-alignment/spec.md) supersedes
+the original RCC station preprocessing, model coverage and row failure contracts.
